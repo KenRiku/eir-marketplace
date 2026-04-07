@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  role          Role      @default(FOUNDER)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  founderProfile  FounderProfile?
+  companyProfile  CompanyProfile?
+  updates         Update[]
+  documents       Document[]
+}
+
+enum Role {
+  FOUNDER
+  CORPORATE
+  ADMIN
+}
+
+model FounderProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio               String?
+  headline          String?
+  sectors           String[]
+  skills            String[]
+  stageExperience   String[]
+  availabilityStart DateTime?
+  availabilityEnd   DateTime?
+  rateMin           Int?
+  rateMax           Int?
+  linkedinUrl       String?
+  avatarUrl         String?
+  status            ProfileStatus @default(DRAFT)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  expressions  Expression[]
+  placements   Placement[]
+}
+
+enum ProfileStatus {
+  DRAFT
+  ACTIVE
+}
+
+model CompanyProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName String
+  industry    String?
+  size        String?
+  logoUrl     String?
+  website     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  projectBriefs ProjectBrief[]
+}
+
+model ProjectBrief {
+  id               String   @id @default(cuid())
+  companyProfileId String
+  companyProfile   CompanyProfile @relation(fields: [companyProfileId], references: [id], onDelete: Cascade)
+  title            String
+  description      String
+  desiredOutcomes  String?
+  timelineMonths   Int?
+  budgetMin        Int?
+  budgetMax        Int?
+  sectors          String[]
+  status           BriefStatus @default(OPEN)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  expressions  Expression[]
+  placements   Placement[]
+}
+
+enum BriefStatus {
+  OPEN
+  FILLED
+  CLOSED
+}
+
+model Expression {
+  id               String   @id @default(cuid())
+  founderProfileId String
+  founderProfile   FounderProfile @relation(fields: [founderProfileId], references: [id], onDelete: Cascade)
+  projectBriefId   String
+  projectBrief     ProjectBrief @relation(fields: [projectBriefId], references: [id], onDelete: Cascade)
+  message          String?
+  status           ExpressionStatus @default(PENDING)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([founderProfileId, projectBriefId])
+}
+
+enum ExpressionStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model Placement {
+  id               String   @id @default(cuid())
+  projectBriefId   String
+  projectBrief     ProjectBrief @relation(fields: [projectBriefId], references: [id])
+  founderProfileId String
+  founderProfile   FounderProfile @relation(fields: [founderProfileId], references: [id])
+  startDate        DateTime?
+  endDate          DateTime?
+  monthlyRate      Int?
+  status           PlacementStatus @default(ACTIVE)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  milestones  Milestone[]
+  updates     Update[]
+  documents   Document[]
+}
+
+enum PlacementStatus {
+  ACTIVE
+  COMPLETED
+  TERMINATED
+}
+
+model Milestone {
+  id          String   @id @default(cuid())
+  placementId String
+  placement   Placement @relation(fields: [placementId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  dueDate     DateTime?
+  status      MilestoneStatus @default(TODO)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum MilestoneStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+model Update {
+  id          String   @id @default(cuid())
+  placementId String
+  placement   Placement @relation(fields: [placementId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User @relation(fields: [authorId], references: [id])
+  content     String
+  createdAt   DateTime @default(now())
+}
+
+model Document {
+  id          String   @id @default(cuid())
+  placementId String
+  placement   Placement @relation(fields: [placementId], references: [id], onDelete: Cascade)
+  uploaderId  String
+  uploader    User @relation(fields: [uploaderId], references: [id])
+  filename    String
+  fileUrl     String
+  createdAt   DateTime @default(now())
+}
